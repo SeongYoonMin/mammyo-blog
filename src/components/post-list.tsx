@@ -3,204 +3,232 @@ import type { PostSummary } from "@/lib/posts";
 import { formatDate } from "@/lib/site";
 
 /*
- * 글 목록 표현 컴포넌트 (flex.team/blog 참고: 큰 썸네일 + "태그 | 날짜" + 제목 + 요약).
- * 서버 페이지와 클라이언트 HomeFeed 양쪽에서 쓰므로 서버 전용 코드를 두지 않는다.
+ * 글 목록 표현 컴포넌트 (02-design 3.4~3.6, "작업대 위의 견본").
+ * 서버 페이지와 클라이언트 컴포넌트 양쪽에서 쓰므로 서버 전용 코드를 두지 않는다.
+ * 관리자 화면이 PostCover(bare)와 pillClass를 쓰므로 두 export는 유지한다.
  */
 
-/** 페이지 제목 + 설명 */
-export function PageHeader({ title, description }: { title: string; description?: string }) {
+/** 페이지 제목 + 보조 줄 (h1 text-title) */
+export function PageHeader({ title, description }: { title: string; description?: React.ReactNode }) {
   return (
     <header className="mb-6">
-      <h1 className="text-[32px] font-medium leading-tight tracking-tight">{title}</h1>
-      {description && <p className="mt-2 text-muted">{description}</p>}
+      <h1 className="text-title">{title}</h1>
+      {description && <div className="mt-2 text-meta text-muted">{description}</div>}
     </header>
   );
 }
 
-export const pillClass = "relative h-8 rounded-full px-3 text-[13px] leading-8 transition-colors";
+/** 알약(필터·관리자 내비 공용): 높이 36, 히트 44 */
+export const pillClass =
+  "hit-y-4 flex h-9 shrink-0 items-center rounded-full px-3.5 text-meta transition-colors duration-(--duration-fast)";
 
-/** 알약형 태그 필터(링크). active가 없으면 '전체'가 선택된 상태 */
-export function TagFilter({ tags, active }: { tags: string[]; active?: string }) {
-  const items = [{ label: "전체", href: "/", on: !active }].concat(
-    tags.map((t) => ({ label: t, href: `/tags/${encodeURIComponent(t)}`, on: t === active })),
-  );
-  return (
-    <nav aria-label="태그 필터" className="mb-8 flex flex-wrap gap-1.5">
-      {items.map((i) => (
-        <Link
-          key={i.href}
-          href={i.href}
-          aria-current={i.on ? "page" : undefined}
-          className={`${pillClass} ${i.on ? "bg-chip-active text-chip-active-fg" : "bg-chip text-muted hover:text-fg"}`}
-        >
-          {i.label}
-        </Link>
-      ))}
-    </nav>
-  );
-}
+// ── 견본 커버 ───────────────────────────────────────────────────────────
 
-// 썸네일이 없는 글은 첫 태그로 대표 컬러(#AA9281)의 명도 단계를 골라 제목을 크게 넣은 커버를 만든다.
-// [배경, 글자] — 모두 대비 4.5:1 이상
-const coverColors = [
-  ["#ede5de", "#2a211b"],
-  ["#d6c6b9", "#2a211b"],
-  ["#aa9281", "#2a211b"],
-  ["#6f5a4b", "#ffffff"],
-] as const;
-function coverColor(seed: string) {
+function hash(s: string) {
   let h = 0;
-  for (const c of seed) h = (h * 31 + c.charCodeAt(0)) | 0;
-  return coverColors[Math.abs(h) % coverColors.length];
+  for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0;
+  return Math.abs(h);
 }
 
-const zoom = "transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]";
+const PATTERNS = ["lines", "dots", "rings"] as const;
+
+/** 태그(없으면 slug) → 견본 1~5. 같은 태그는 같은 색 */
+export function swatchVars(seed: string) {
+  const n = (hash(seed) % 5) + 1;
+  return { "--c-bg": `var(--cover-${n}-bg)`, "--c-ink": `var(--cover-${n}-ink)` } as React.CSSProperties;
+}
+
+function initialOf(post: PostSummary) {
+  const source = post.tags[0] ?? post.title;
+  return ([...source.trim()][0] ?? "").toLowerCase();
+}
 
 /**
- * 16:10 썸네일. 카드(.group) hover 시 살짝 확대.
- * bare: 커버 이미지가 없을 때 태그·제목 없이 색 배경(+작은 이미지 아이콘)만 그린다 — 옆에 제목이 따로 있는 admin 목록용.
+ * 16:10 커버. 이미지가 있으면 이미지, 없으면 견본 커버(첫 태그의 색·이니셜 + slug별 결).
+ * bare: 관리자 목록용. 이니셜 없이 견본 색과 결만 그린다.
+ * className: 라운드 등 바깥 모양 덮어쓰기(기본 radius-cover).
  */
-export function PostCover({ post, large, bare }: { post: PostSummary; large?: boolean; bare?: boolean }) {
-  const [backgroundColor, color] = coverColor(post.tags[0] ?? post.slug);
-  return (
-    <div className="relative aspect-[16/10] overflow-hidden rounded-[14px] bg-elevated">
-      {post.coverImage ? (
-        // 외부 URL을 그대로 쓰므로 next/image(remotePatterns) 대신 img 사용
-        // eslint-disable-next-line @next/next/no-img-element
+export function PostCover({
+  post,
+  large,
+  bare,
+  className = "rounded-cover",
+}: {
+  post: PostSummary;
+  large?: boolean;
+  bare?: boolean;
+  className?: string;
+}) {
+  if (post.coverImage) {
+    return (
+      <div className={`relative aspect-[16/10] overflow-hidden bg-elevated ${className}`}>
+        {/* 외부 URL을 그대로 쓰므로 next/image(remotePatterns) 대신 img 사용 */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={post.coverImage}
           alt=""
           loading={large ? "eager" : "lazy"}
-          className={`size-full object-cover ${zoom}`}
+          className="size-full object-cover transition-[filter] duration-(--duration-slow) group-hover:brightness-[0.96] group-active:brightness-[0.97]"
         />
-      ) : bare ? (
-        <div
-          aria-hidden
-          style={{ backgroundColor, color }}
-          className={`flex size-full items-center justify-center ${zoom}`}
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="size-[22%] min-w-4 opacity-35">
-            <rect x="3" y="4" width="18" height="16" rx="2.5" />
-            <circle cx="9" cy="10" r="1.75" />
-            <path d="m21 16-5-5-9 9" />
-          </svg>
-        </div>
-      ) : (
-        <div
-          aria-hidden
-          style={{ backgroundColor, color }}
-          className={`flex size-full flex-col justify-between p-[7%] ${zoom}`}
-        >
-          {post.tags[0] && (
-            <span className="w-fit rounded-full border border-current/40 px-2.5 text-[11px] leading-5">
-              {post.tags[0]}
-            </span>
-          )}
-          <p
-            className={`line-clamp-3 font-semibold leading-snug tracking-tight ${large ? "text-[clamp(20px,3vw,30px)]" : "text-[clamp(17px,2.2vw,22px)]"}`}
-          >
-            {post.title}
-          </p>
-        </div>
-      )}
+      </div>
+    );
+  }
+  return (
+    <div aria-hidden style={swatchVars(post.tags[0] ?? post.slug)} className={`swatch aspect-[16/10] ${className}`}>
+      <div className="swatch-pattern" data-pattern={PATTERNS[hash(post.slug) % PATTERNS.length]} />
+      {!bare && <span className="swatch-initial">{initialOf(post)}</span>}
     </div>
   );
 }
 
-/** "태그 | 날짜" 메타 줄 */
-function PostMeta({ post }: { post: PostSummary }) {
+// ── 카드 ───────────────────────────────────────────────────────────────
+
+function Divider() {
+  return <span aria-hidden className="h-3 w-px shrink-0 bg-hairline" />;
+}
+
+/** "태그 | 날짜" 메타 줄. 태그 링크는 카드 덮개 링크 위(z-10), 히트 44 */
+export function PostMeta({ post, extra }: { post: PostSummary; extra?: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-2 text-[13px] text-muted">
+    <div className="flex flex-wrap items-center gap-2 text-meta text-muted">
       {post.tags[0] && (
         <>
           <Link
             href={`/tags/${encodeURIComponent(post.tags[0])}`}
-            className="relative z-10 transition-colors hover:text-accent"
+            className="relative z-10 transition-colors duration-(--duration-fast) before:absolute before:-inset-x-1.5 before:-inset-y-3 before:content-[''] hover:text-accent"
           >
             {post.tags[0]}
           </Link>
-          <span aria-hidden className="h-3 w-px bg-hairline" />
+          <Divider />
         </>
       )}
       <time dateTime={post.publishedAt.toISOString()}>{formatDate(post.publishedAt)}</time>
+      {extra}
     </div>
   );
 }
 
-/** 카드 전체를 클릭 영역으로 만드는 제목 링크. hover 시 밑줄이 왼쪽에서 그려짐 */
+/** 카드 전체를 덮는 제목 링크 (포커스 링은 카드 외곽, globals.css .card-focus) */
 function TitleLink({ post }: { post: PostSummary }) {
   return (
-    <Link
-      href={`/posts/${post.slug}`}
-      className="bg-[linear-gradient(var(--accent),var(--accent))] bg-[length:0%_2px] bg-left-bottom bg-no-repeat transition-[background-size] duration-300 group-hover:bg-[length:100%_2px] after:absolute after:inset-0"
-    >
+    <Link href={`/posts/${post.slug}`} className="card-link after:absolute after:inset-0 after:content-['']">
       {post.title}
     </Link>
   );
 }
 
-export function PostCard({ post }: { post: PostSummary }) {
+const cardTitle =
+  "transition-colors duration-(--duration-fast) group-hover:text-accent group-active:text-accent";
+
+/**
+ * 글 카드. layout:
+ * - "auto": 모바일 행형(커버 112×70) → ≥640 세로형
+ * - "row": 모든 뷰포트에서 행형 (같은 태그의 글, 404, 소개 대표 글)
+ */
+export function PostCard({
+  post,
+  layout = "auto",
+  headingLevel = 2,
+}: {
+  post: PostSummary;
+  layout?: "auto" | "row";
+  headingLevel?: 2 | 3;
+}) {
+  const Title = headingLevel === 3 ? "h3" : "h2";
+  const auto = layout === "auto";
   return (
-    <article className="group relative flex flex-col">
-      <PostCover post={post} />
-      <div className="mt-4">
+    <article
+      className={`card-focus group relative grid grid-cols-[112px_minmax(0,1fr)] items-start gap-3.5 ${auto ? "sm:block" : ""}`}
+    >
+      <PostCover post={post} className={`rounded-[10px] ${auto ? "sm:rounded-cover" : ""}`} />
+      <div className={auto ? "sm:mt-4" : ""}>
         <PostMeta post={post} />
-        <h2 className="mt-2 line-clamp-2 text-lg font-semibold leading-snug tracking-tight">
+        <Title
+          className={`mt-1 line-clamp-2 text-base leading-[1.4] font-semibold tracking-[-0.01em] ${auto ? "sm:mt-2 sm:text-card" : ""} ${cardTitle}`}
+        >
           <TitleLink post={post} />
-        </h2>
-        <p className="mt-1.5 line-clamp-2 text-[14px] text-muted">{post.description}</p>
+        </Title>
+        {post.description && (
+          <p className={`mt-1.5 line-clamp-2 text-[15px] leading-[1.6] text-muted ${auto ? "hidden sm:block" : "hidden"}`}>
+            {post.description}
+          </p>
+        )}
       </div>
     </article>
   );
 }
 
-/** 커버스토리: 최신 글을 텍스트(좌) + 큰 썸네일(우)로 강조 */
+/** 커버스토리(최신 글): 라벨 없이 크기와 배치로 구분. ≥1024 7:5, 텍스트 아래 정렬 */
 export function CoverStory({ post }: { post: PostSummary }) {
   return (
-    <>
-      <div className="mb-5 flex items-center gap-3">
-        <span className="text-[13px] font-medium text-accent">커버스토리</span>
-        <span aria-hidden className="h-px flex-1 bg-hairline" />
+    <article className="card-focus group relative grid gap-4 lg:grid-cols-[7fr_5fr] lg:gap-10">
+      <PostCover post={post} large />
+      <div className="lg:self-end lg:pb-1">
+        <PostMeta post={post} />
+        <h2 className={`mt-2.5 line-clamp-3 text-title ${cardTitle}`}>
+          <TitleLink post={post} />
+        </h2>
+        {post.description && (
+          <p className="mt-2.5 line-clamp-3 text-body text-muted">{post.description}</p>
+        )}
       </div>
-      <article className="group relative grid items-center gap-5 md:grid-cols-[2fr_3fr] md:gap-8">
-        <div className="order-2 md:order-1">
-          <PostMeta post={post} />
-          <h2 className="mt-3 text-[clamp(22px,3vw,28px)] font-semibold leading-snug tracking-tight">
-            <TitleLink post={post} />
-          </h2>
-          <p className="mt-3 line-clamp-3 text-[15px] text-muted">{post.description}</p>
-        </div>
-        <div className="order-1 md:order-2">
-          <PostCover post={post} large />
-        </div>
-      </article>
-    </>
+    </article>
   );
 }
 
-export const gridClass = "grid gap-x-6 gap-y-10 sm:grid-cols-2";
-
-/** 정적 카드 그리드 (태그 페이지용) */
-export function PostList({ posts }: { posts: PostSummary[] }) {
-  if (posts.length === 0) return <p className="text-muted">아직 글이 없습니다.</p>;
+/** 카드 목록: 모바일 행형(헤어라인 구분) → 640 2열 → 1024 3열 */
+export function PostList({
+  posts,
+  layout = "auto",
+  headingLevel = 2,
+}: {
+  posts: PostSummary[];
+  layout?: "auto" | "row";
+  headingLevel?: 2 | 3;
+}) {
+  if (posts.length === 0) return <p className="text-body text-muted">아직 글이 없습니다.</p>;
+  const grid = layout === "auto" ? "sm:grid-cols-2 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-3" : "";
+  const item =
+    layout === "auto"
+      ? "border-t border-hairline py-4 first:border-t-0 first:pt-0 sm:border-t-0 sm:py-0"
+      : "border-t border-hairline py-4 first:border-t-0 first:pt-0 last:pb-0";
   return (
-    <ul className={gridClass}>
+    <ul className={`grid ${grid}`}>
       {posts.map((post) => (
-        <li key={post.slug}>
-          <PostCard post={post} />
+        <li key={post.slug} className={item}>
+          <PostCard post={post} layout={layout} headingLevel={headingLevel} />
         </li>
       ))}
     </ul>
   );
 }
 
+/** 글 상세 머리의 태그 칩: 높이 32, 히트 44, # 없음 */
 export function TagLink({ tag }: { tag: string }) {
   return (
     <Link
       href={`/tags/${encodeURIComponent(tag)}`}
-      className="rounded-full bg-chip px-2.5 py-0.5 text-[13px] text-muted transition-colors hover:text-fg"
+      className="hit-y-6 flex h-8 items-center rounded-full bg-chip px-3 text-meta text-muted transition-colors duration-(--duration-fast) hover:bg-chip-hover hover:text-fg active:bg-chip-hover"
     >
-      #{tag}
+      {tag}
     </Link>
+  );
+}
+
+/** 알약 목록(정적, 404용). 선택 상태 없음 */
+export function TagPills({ tags }: { tags: string[] }) {
+  return (
+    <ul className="flex flex-wrap gap-2">
+      {tags.map((t) => (
+        <li key={t}>
+          <Link
+            href={`/tags/${encodeURIComponent(t)}`}
+            className={`${pillClass} bg-chip text-muted hover:bg-chip-hover hover:text-fg active:bg-chip-hover`}
+          >
+            {t}
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

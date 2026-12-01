@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>블로그 공개 페이지 디자인 목업 (02-design)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── 토큰 (02-design.md 2절과 같은 값) ───────────────────── */
+.t-light {
+  --canvas:#E6E4E0; --surface:#FFFFFF; --elevated:#F6F5F3; --elevated-hover:#EFEDEA;
+  --chip:#EFEDEA; --chip-hover:#E6E3DF; --brand:#AA9281; --brand-fg:#2A211B;
+  --accent:#7A6555; --chip-active:var(--brand); --chip-active-fg:var(--brand-fg);
+  --fg:#201C19; --muted:#5F5852; --subtle:#8F8780; --hairline:#E4E1DD;
+  --ring-panel:rgba(32,28,25,.06); --code-bg:#F6F5F3; --code-border:#E4E1DD;
+  --selection:rgba(170,146,129,.28); --pattern-opacity:.55;
+  --cover-1-bg:#EDE6DF; --cover-1-ink:#CDBBAC; --cover-2-bg:#E6D3C6; --cover-2-ink:#C29F88;
+  --cover-3-bg:#D5C5B8; --cover-3-ink:#A68C7A; --cover-4-bg:#E3E2DD; --cover-4-ink:#B9B5AC;
+  --cover-5-bg:#AA9281; --cover-5-ink:#8F7767;
+  --sh-fg:#1F2328; --sh-comment:#59636E; --sh-kw:#CF222E; --sh-str:#0A3069; --sh-fn:#8250DF; --sh-const:#0550AE;
+  color-scheme: light;
+}
+.t-dark {
+  --canvas:#000000; --surface:#1A1816; --elevated:#242120; --elevated-hover:#2A2725;
+  --chip:#2A2725; --chip-hover:#34302D; --brand:#AA9281; --brand-fg:#2A211B;
+  --accent:#C2AE9F; --chip-active:var(--brand); --chip-active-fg:var(--brand-fg);
+  --fg:#F3EFEB; --muted:#AAA29B; --subtle:#79726C; --hairline:#34302D;
+  --ring-panel:rgba(243,239,235,.07); --code-bg:#121110; --code-border:#2A2725;
+  --selection:rgba(170,146,129,.35); --pattern-opacity:.7;
+  --cover-1-bg:#2A2420; --cover-1-ink:#54463C; --cover-2-bg:#31241D; --cover-2-ink:#6B4E3D;
+  --cover-3-bg:#262019; --cover-3-ink:#7D6656; --cover-4-bg:#22211F; --cover-4-ink:#4F4C47;
+  --cover-5-bg:#3A3029; --cover-5-ink:#8C7564;
+  --sh-fg:#E6EDF3; --sh-comment:#8B949E; --sh-kw:#FF7B72; --sh-str:#A5D6FF; --sh-fn:#D2A8FF; --sh-const:#79C0FF;
+  color-scheme: dark;
+}
+:root {
+  --font-sans:"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono:"JetBrains Mono", ui-monospace, "D2Coding", Consolas, monospace;
+  --radius-panel:20px; --radius-cover:14px; --radius-code:12px; --radius-inline:6px;
+  --duration-fast:150ms; --duration-base:250ms; --duration-slow:400ms;
+  --ease-out:cubic-bezier(.22,1,.36,1);
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration:.01ms !important; animation-duration:.01ms !important; scroll-behavior:auto !important; }
+}
+
+/* ── 목업 문서 자체(설명 영역) ─────────────────────────── */
+* { box-sizing:border-box; }
+body { margin:0; font-family:var(--font-sans); background:#D9D7D3; color:#201C19; word-break:keep-all; -webkit-font-smoothing:antialiased; }
+.doc { max-width:1360px; margin:0 auto; padding:40px 24px 80px; }
+.doc > header h1 { font-size:28px; letter-spacing:-.02em; margin:0 0 8px; }
+.doc > header p { margin:0; color:#4a443f; max-width:72ch; line-height:1.6; }
+.doc h2.sec { font-size:20px; letter-spacing:-.015em; margin:56px 0 6px; }
+.doc p.sec-note { margin:0 0 20px; color:#4a443f; font-size:15px; line-height:1.6; max-width:80ch; }
+.cap { font-size:13px; color:#4a443f; margin:0 0 8px; }
+.row { display:flex; flex-wrap:wrap; gap:24px; align-items:flex-start; }
+.stack { display:grid; gap:24px; }
+
+/* ── 프레임 ──────────────────────────────────────────── */
+.frame { container-type:inline-size; container-name:frame; width:100%; max-width:1280px; border-radius:16px; overflow:hidden; box-shadow:0 0 0 1px rgba(0,0,0,.08); }
+.frame.phone { width:390px; max-width:390px; flex:none; }
+
+/* ── 사이트 셸 ───────────────────────────────────────── */
+.site { position:relative; background:var(--canvas); color:var(--fg); font-family:var(--font-sans); padding:8px; display:flex; flex-direction:column; gap:8px; word-break:keep-all; }
+.site ::selection { background:var(--selection); }
+.site a { color:inherit; text-decoration:none; }
+.site :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.panel { background:var(--surface); border-radius:var(--radius-panel); box-shadow:0 0 0 1px var(--ring-panel); }
+.skip { position:absolute; z-index:5; left:12px; top:12px; height:44px; padding:0 16px; border-radius:999px; background:var(--chip-active); color:var(--chip-active-fg); font-size:14px; font-weight:500; display:flex; align-items:center; transform:translateY(-200%); }
+.skip:focus { transform:none; }
+.main { padding:16px; display:flex; flex-direction:column; }
+@container frame (min-width:768px) { .site { padding:16px; } .main { padding:32px; } }
+@container frame (min-width:1200px) { .main { padding:40px; } }
+
+/* 헤더 */
+.hdr { display:flex; align-items:center; gap:4px; padding:6px 12px; }
+.logo { font-size:18px; font-weight:650; letter-spacing:-.02em; height:44px; display:flex; align-items:center; padding-right:8px; transition:color var(--duration-fast); white-space:nowrap; }
+.logo:hover { color:var(--accent); }
+.nav { display:flex; gap:4px; margin-left:auto; }
+@container frame (min-width:768px) { .nav { margin-left:16px; } .tgl { margin-left:auto !important; } }
+.nav a { position:relative; height:36px; padding:0 12px; border-radius:999px; display:flex; align-items:center; font-size:15px; color:var(--muted); transition:background var(--duration-fast), color var(--duration-fast); }
+.nav a::before { content:""; position:absolute; inset:-4px 0; }
+.nav a:hover { color:var(--fg); background:var(--chip); }
+.nav a[aria-current="page"] { color:var(--fg); font-weight:600; background:var(--chip); }
+.tgl { position:relative; width:40px; height:40px; border-radius:999px; border:0; background:var(--chip); color:var(--muted); display:grid; place-items:center; cursor:pointer; margin-left:4px; transition:background var(--duration-fast), color var(--duration-fast); }
+.tgl::before { content:""; position:absolute; inset:-2px; }
+.tgl:hover, .tgl:active { color:var(--fg); background:var(--chip-hover); }
+
+/* 타이포 */
+.t-title { font-size:24px; line-height:1.3; font-weight:650; letter-spacing:-.02em; margin:0; text-wrap:balance; }
+.t-display { font-size:30px; line-height:1.2; font-weight:700; letter-spacing:-.025em; margin:0; text-wrap:balance; }
+.t-heading { font-size:20px; line-height:1.35; font-weight:650; letter-spacing:-.015em; margin:0; }
+.t-card { font-size:17px; line-height:1.4; font-weight:600; letter-spacing:-.01em; margin:0; }
+.t-meta { font-size:14px; line-height:1.45; font-weight:450; color:var(--muted); font-variant-numeric:tabular-nums; }
+@container frame (min-width:768px) {
+  .t-title { font-size:30px; } .t-display { font-size:40px; } .t-heading { font-size:22px; } .t-card { font-size:18px; }
+}
+.meta { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.meta .sep { width:1px; height:12px; background:var(--hairline); }
+.clamp2 { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.clamp3 { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+
+/* 홈 인트로 */
+.intro { margin-bottom:24px; }
+.intro .t-meta { margin-top:8px; }
+
+/* 알약 */
+/* 모바일: 패널 끝까지 펼친 가로 스크롤. 스냅 위치도 16px 여백을 지키고(scroll-padding),
+   양 끝은 페이드, 끝 여백은 ::after 스페이서로 보장(일부 브라우저는 스크롤 컨테이너의 끝 padding을 무시) */
+.pills { display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; margin:0 -16px 32px; padding:4px 0 4px 16px; scroll-padding-inline:16px; scroll-snap-type:x proximity;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 24px),transparent); mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 24px),transparent); }
+.pills::after { content:""; flex:none; width:8px; }
+@container frame (min-width:768px) { .pills { flex-wrap:wrap; overflow:visible; margin:0 0 40px; padding:4px 0; -webkit-mask-image:none; mask-image:none; } .pills::after { display:none; } }
+.pill { position:relative; flex:none; height:36px; padding:0 14px; border-radius:999px; display:flex; align-items:center; font-size:14px; background:var(--chip); color:var(--muted); scroll-snap-align:start; transition:background var(--duration-fast), color var(--duration-fast); }
+.pill::before { content:""; position:absolute; inset:-4px 0; }
+.pill:hover { background:var(--chip-hover); color:var(--fg); }
+.pill[aria-current="page"] { background:var(--chip-active); color:var(--chip-active-fg); font-weight:600; }
+
+/* 견본 커버 */
+.cover { position:relative; aspect-ratio:16/10; border-radius:var(--radius-cover); overflow:hidden; background:var(--c-bg); container-type:size; }
+.cover .pat { position:absolute; inset:-12px; opacity:var(--pattern-opacity); transition:transform var(--duration-slow) var(--ease-out); }
+.pat.lines { background:repeating-linear-gradient(135deg, var(--c-ink) 0 1px, transparent 1px 11px); }
+.pat.dots { background:radial-gradient(var(--c-ink) 1.2px, transparent 1.7px) 0 0 / 14px 14px; }
+.pat.rings { background:repeating-radial-gradient(circle at 100% 100%, transparent 0 13px, var(--c-ink) 13px 14px); }
+.cover .ini { position:absolute; right:-3%; bottom:-18%; font-size:130cqh; line-height:.8; font-weight:800; letter-spacing:-.06em; color:var(--c-ink); }
+.card:hover .cover .pat, .story:hover .cover .pat { transform:translate(6px,-6px); }
+@media (prefers-reduced-motion: reduce) { .card:hover .cover .pat, .story:hover .cover .pat { transform:none; } }
+
+/* 카드 */
+.card, .story { position:relative; border-radius:18px; }
+.card .ttl a::after, .story .ttl a::after { content:""; position:absolute; inset:0; }
+.card .ttl a:focus-visible, .story .ttl a:focus-visible { outline:none; }
+.card:has(.ttl a:focus-visible), .story:has(.ttl a:focus-visible) { outline:2px solid var(--accent); outline-offset:6px; }
+.card .ttl, .story .ttl { transition:color var(--duration-fast); }
+.card:hover .ttl, .story:hover .ttl { color:var(--accent); }
+.tagl { position:relative; z-index:1; transition:color var(--duration-fast); }
+.tagl::before { content:""; position:absolute; inset:-12px -6px; }
+.tagl:hover { color:var(--accent); }
+.desc { font-size:15px; line-height:1.6; color:var(--muted); margin:6px 0 0; }
+
+/* 목록: 모바일 행형 → 2열 → 3열 */
+.list { list-style:none; margin:0; padding:0; display:grid; }
+.list > li { border-top:1px solid var(--hairline); padding:16px 0; }
+.list > li:first-child { border-top:0; padding-top:0; }
+.card { display:grid; grid-template-columns:112px 1fr; gap:14px; align-items:start; }
+.card .cover { border-radius:10px; }
+.card .desc { display:none; }
+.card .t-card { margin-top:4px; font-size:16px; }
+@container frame (min-width:640px) {
+  .list { grid-template-columns:1fr 1fr; gap:40px 24px; }
+  .list > li, .list > li:first-child { border-top:0; padding:0; }
+  .card { display:block; }
+  .card .cover { border-radius:var(--radius-cover); }
+  .card .body { margin-top:16px; }
+  .card .t-card { margin-top:8px; }
+  .card .desc { display:-webkit-box; }
+}
+@container frame (min-width:1024px) { .list { grid-template-columns:repeat(3,1fr); } }
+
+/* 커버스토리 */
+.story { display:grid; gap:16px; margin-bottom:40px; }
+.story .t-title { margin-top:10px; }
+.story .desc { font-size:16px; margin-top:10px; }
+@container frame (min-width:1024px) {
+  .story { grid-template-columns:7fr 5fr; gap:40px; margin-bottom:64px; }
+  .story .body { align-self:end; padding-bottom:4px; }
+}
+
+/* 푸터 */
+.ftr { margin-top:64px; border-top:1px solid var(--hairline); padding-top:12px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 16px; }
+.ftr nav { display:flex; gap:4px; margin-left:-8px; }
+.ftr a { height:44px; padding:0 8px; display:flex; align-items:center; transition:color var(--duration-fast); }
+.ftr a:hover { color:var(--fg); text-decoration:underline; text-underline-offset:4px; }
+
+/* 상세 */
+.post { display:grid; grid-template-columns:minmax(0,1fr); }
+@container frame (min-width:1200px) { .post { grid-template-columns:1fr minmax(0,68ch) 1fr; } .post > * { grid-column:2; } }
+.back { height:44px; display:inline-flex; align-items:center; gap:4px; padding:0 12px 0 8px; margin-left:-8px; border-radius:999px; font-size:14px; color:var(--muted); width:fit-content; transition:background var(--duration-fast), color var(--duration-fast); }
+.back:hover { background:var(--chip); color:var(--fg); }
+.phead { padding:20px 0 28px; border-bottom:1px solid var(--hairline); margin-bottom:32px; }
+.chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+.chip { position:relative; height:32px; padding:0 12px; border-radius:999px; background:var(--chip); color:var(--muted); font-size:14px; display:flex; align-items:center; transition:background var(--duration-fast), color var(--duration-fast); }
+.chip::before { content:""; position:absolute; inset:-6px 0; }
+.chip:hover { background:var(--chip-hover); color:var(--fg); }
+.lede { font-size:18px; line-height:1.6; color:var(--muted); margin:14px 0 18px; }
+.prose { font-size:17px; line-height:1.75; text-wrap:pretty; }
+.prose p { margin:0 0 1.25em; }
+.prose h2 { position:relative; font-size:24px; line-height:1.35; font-weight:650; letter-spacing:-.015em; margin:2.2em 0 .7em; text-wrap:balance; }
+@container frame (min-width:768px) { .prose h2 { font-size:26px; } }
+.prose h2 .anc { display:inline-flex; width:32px; height:44px; vertical-align:middle; align-items:center; justify-content:center; color:var(--subtle); font-weight:500; margin-left:2px; border-radius:8px; transition:color var(--duration-fast); }
+.prose h2:hover .anc, .prose h2 .anc:focus-visible { color:var(--accent); }
+@container frame (min-width:1200px) { .prose h2 .anc { position:absolute; left:-40px; top:50%; transform:translateY(-50%); margin:0; } }
+.prose a.lnk { color:var(--accent); text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:4px; }
+.prose a.lnk:hover { text-decoration-thickness:2px; }
+.prose code.i { font-family:var(--font-mono); font-size:.88em; background:var(--chip); border-radius:var(--radius-inline); padding:.12em .35em; }
+.prose blockquote { margin:0 0 1.25em; padding:2px 0 2px 18px; border-left:3px solid var(--brand); color:var(--muted); }
+.prose ul { padding-left:1.3em; margin:0 0 1.25em; } .prose li { margin:.4em 0; } .prose li::marker { color:var(--subtle); }
+.code { border:1px solid var(--code-border); background:var(--code-bg); border-radius:var(--radius-code); margin:0 0 1.5em; overflow:hidden; }
+.code .bar { display:flex; align-items:center; justify-content:space-between; height:44px; padding:0 6px 0 16px; border-bottom:1px solid var(--code-border); }
+.code .lang { font-size:12px; font-weight:500; color:var(--muted); }
+.copy { position:relative; width:36px; height:36px; border:0; border-radius:10px; background:transparent; color:var(--muted); display:grid; place-items:center; cursor:pointer; transition:background var(--duration-fast), color var(--duration-fast); }
+.copy::before { content:""; position:absolute; inset:-4px; }
+.copy:hover { background:var(--chip); color:var(--fg); }
+.code pre { margin:0; padding:14px 20px 16px; overflow-x:auto; font-family:var(--font-mono); font-size:14px; line-height:1.7; color:var(--sh-fg); }
+.k { color:var(--sh-kw); } .s { color:var(--sh-str); } .f { color:var(--sh-fn); } .c { color:var(--sh-comment); } .n { color:var(--sh-const); }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+
+/* 이어 읽기 */
+.next { margin-top:48px; padding-top:32px; border-top:1px solid var(--hairline); }
+.adj { display:grid; gap:12px; margin-bottom:40px; }
+@container frame (min-width:768px) { .adj { grid-template-columns:1fr 1fr; } }
+.adj a { display:block; background:var(--elevated); border-radius:var(--radius-cover); padding:16px 20px; transition:background var(--duration-fast); }
+.adj a:hover { background:var(--elevated-hover); }
+.adj a.nx { text-align:right; }
+.adj .t-meta { display:flex; align-items:center; gap:4px; } .adj a.nx .t-meta { justify-content:flex-end; }
+.adj .t-card { margin-top:6px; }
+.rel { margin-top:16px; }
+.rel .list { grid-template-columns:1fr !important; gap:0 !important; }
+.rel .list > li { border-top:1px solid var(--hairline) !important; padding:16px 0 !important; }
+.rel .list > li:first-child { border-top:0 !important; padding-top:0 !important; }
+.rel .card { display:grid !important; grid-template-columns:112px 1fr; }
+.rel .card .body { margin-top:0 !important; } .rel .card .desc { display:none !important; } .rel .card .cover { border-radius:10px !important; }
+.rel .card .t-card { font-size:16px; margin-top:4px !important; }
+
+/* 태그 목록 */
+.tgrid { list-style:none; margin:24px 0 0; padding:0; display:grid; gap:12px; }
+@container frame (min-width:768px) { .tgrid { grid-template-columns:1fr 1fr; } }
+.tcard { background:var(--elevated); border-radius:var(--radius-cover); padding:20px; }
+.tcard .bar6 { height:6px; border-radius:999px; background:var(--c-bg); box-shadow:inset 0 0 0 1px var(--c-ink); margin-bottom:16px; }
+.tcard .top { display:flex; align-items:baseline; justify-content:space-between; }
+.tcard .top a { transition:color var(--duration-fast); } .tcard .top a:hover { color:var(--accent); }
+.tcard ul { list-style:none; margin:8px 0 0; padding:0; }
+.tcard li a { display:flex; align-items:center; min-height:44px; font-size:15px; line-height:1.4; border-top:1px solid var(--hairline); transition:color var(--duration-fast); }
+.tcard li:first-child a { border-top:0; }
+.tcard li a:hover { color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="doc">
+  <header>
+    <h1>공개 페이지 디자인 목업: 작업대 위의 견본</h1>
+    <p>02-design.md의 토큰과 컴포넌트를 정적으로 옮긴 화면입니다. 모든 화면을 라이트와 다크 한 쌍으로 보여 줍니다. 프레임 안 배치는 프레임 폭(컨테이너 쿼리)에 따라 바뀌므로, 브라우저 창이 좁으면 데스크톱 프레임도 태블릿 배치로 보입니다. 링크와 버튼은 hover·focus 상태 확인용이며 이동하지 않습니다.</p>
+  </header>
+
+  <h2 class="sec">1. 홈, 1280</h2>
+  <p class="sec-note">인트로 h1, 태그 알약(선택: 전체), 라벨 없는 커버스토리(7:5, 텍스트 아래 정렬), 3열 그리드. 썸네일 없는 글은 태그별 견본 색과 이니셜, 글마다 다른 결을 씁니다.</p>
+  <div class="stack">
+    <div><p class="cap">라이트</p><div class="frame" data-screen="home" data-theme="light"></div></div>
+    <div><p class="cap">다크</p><div class="frame" data-screen="home" data-theme="dark"></div></div>
+  </div>
+
+  <h2 class="sec">2. 홈과 태그별 목록, 390</h2>
+  <p class="sec-note">헤더는 로고, 태그, 소개, 테마 토글 한 줄. 알약은 가로 스크롤, 일반 글은 행형 카드로 커버스토리와 구분합니다. 오른쪽 두 화면은 /tags/nextjs(h1과 개수만, 설명 문장 없음).</p>
+  <div class="row">
+    <div><p class="cap">홈 라이트</p><div class="frame phone" data-screen="home" data-theme="light"></div></div>
+    <div><p class="cap">홈 다크</p><div class="frame phone" data-screen="home" data-theme="dark"></div></div>
+    <div><p class="cap">/tags/nextjs 라이트</p><div class="frame phone" data-screen="tag" data-theme="light"></div></div>
+    <div><p class="cap">/tags/nextjs 다크</p><div class="frame phone" data-screen="tag" data-theme="dark"></div></div>
+  </div>
+
+  <h2 class="sec">3. 글 상세, 1280</h2>
+  <p class="sec-note">본문 열 68ch, 왼쪽 여백에 h2 앵커(#), 오른쪽 칸은 다음 차수 목차 자리로 비워 둡니다. 인라인 코드는 백틱 없는 칩, 코드 블록은 GitHub Light/Dark 색에 배경만 토큰, 언어 라벨과 복사 버튼. 글 끝에 이전/다음 글과 같은 태그의 글.</p>
+  <div class="stack">
+    <div><p class="cap">라이트</p><div class="frame" data-screen="post" data-theme="light"></div></div>
+    <div><p class="cap">다크</p><div class="frame" data-screen="post" data-theme="dark"></div></div>
+  </div>
+
+  <h2 class="sec">4. 글 상세와 태그 목록, 390</h2>
+  <div class="row">
+    <div><p class="cap">상세 라이트</p><div class="frame phone" data-screen="post" data-theme="light"></div></div>
+    <div><p class="cap">상세 다크</p><div class="frame phone" data-screen="post" data-theme="dark"></div></div>
+    <div><p class="cap">/tags 라이트</p><div class="frame phone" data-screen="tags" data-theme="light"></div></div>
+    <div><p class="cap">/tags 다크</p><div class="frame phone" data-screen="tags" data-theme="dark"></div></div>
+  </div>
+
+  <h2 class="sec">5. 커버 견본 5종과 결 3종</h2>
+  <p class="sec-note">같은 태그는 같은 색과 이니셜, 결은 글마다 다릅니다. 다크 견본은 명도를 낮춰 큰 면이 화면을 밝히지 않습니다.</p>
+  <div class="stack">
+    <div class="frame" data-screen="covers" data-theme="light"></div>
+    <div class="frame" data-screen="covers" data-theme="dark"></div>
+  </div>
+</div>
+
+<script>
+// 예시 데이터(합성). 실제 DB 내용 아님.
+const POSTS = [
+  { slug:"cache-components-static-blog", title:"캐시 컴포넌트로 블로그를 정적으로 만들기", desc:"Next.js 16의 Cache Components와 cacheLife로 글 목록과 상세를 SSG로 굳히고, 글을 고치면 updateTag로 바로 갱신하는 흐름을 정리했습니다.", tags:["nextjs","react"], date:"2026년 11월 30일", read:6 },
+  { slug:"prisma-7-adapter-pg", title:"Prisma 7로 옮기며 드라이버 어댑터를 쓴 이유", desc:"pg 어댑터와 Neon 브랜치를 함께 쓰면서 개발·운영 DB를 나눈 과정.", tags:["postgres"], date:"2026년 11월 24일", read:8 },
+  { slug:"better-auth-session", title:"Better Auth 세션을 서버 컴포넌트에서 읽기", desc:"쿠키 캐시와 세션 조회 비용, 관리자 페이지 보호 방법.", tags:["auth"], date:"2026년 11월 18일", read:5 },
+  { slug:"motion-layout-pill", title:"layoutId 하나로 태그 알약이 미끄러지게", desc:"motion의 공유 레이아웃 애니메이션과 reduced-motion 대응.", tags:["react","motion"], date:"2026년 11월 11일", read:4 },
+  { slug:"route-handler-rss", title:"Route Handler로 RSS 피드 만들기", desc:"정적 생성되는 feed.xml과 캐시 무효화.", tags:["nextjs"], date:"2026년 11월 3일", read:3 },
+  { slug:"retro-first-month", title:"블로그 한 달 운영 회고", desc:"글을 쓰는 습관과 배포 파이프라인에서 배운 것.", tags:["회고"], date:"2026년 10월 28일", read:7 },
+  { slug:"tailwind-v4-theme", title:"Tailwind v4 @theme으로 라이트·다크 토큰 관리", desc:"CSS 변수 한 벌로 두 테마를 다루는 방법.", tags:["css"], date:"2026년 10월 20일", read:5 },
+];
+const TAGS = ["nextjs","react","postgres","auth","motion","css","회고"];
+
+function hash(s){ let h=0; for (const c of s) h=(h*31+c.charCodeAt(0))|0; return Math.abs(h); }
+// 태그 → 견본 색. 목업에서는 다섯 견본이 모두 보이도록 고정 배정(구현은 해시)
+const SWATCH = { nextjs:3, react:1, postgres:4, auth:2, motion:5, css:2, "회고":5 };
+const swatchOf = t => SWATCH[t] ?? (hash(t)%5)+1;
+const PATS = ["lines","dots","rings"];
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function cover(p){
+  const t = p.tags[0] ?? p.slug, n = swatchOf(t), pat = PATS[hash(p.slug)%3];
+  const ini = [...t][0];
+  return `<div class="cover" aria-hidden="true" style="--c-bg:var(--cover-${n}-bg);--c-ink:var(--cover-${n}-ink)"><div class="pat ${pat}"></div><span class="ini">${esc(ini)}</span></div>`;
+}
+const meta = (p, extra="") => `<div class="t-meta meta"><a class="tagl" href="#">${esc(p.tags[0])}</a><span class="sep" aria-hidden="true"></span><time>${p.date}</time>${extra}</div>`;
+const card = p => `<li><article class="card">${cover(p)}<div class="body">${meta(p)}<h2 class="t-card ttl clamp2"><a href="#">${esc(p.title)}</a></h2><p class="desc clamp2">${esc(p.desc)}</p></div></article></li>`;
+const story = p => `<article class="story">${cover(p)}<div class="body">${meta(p, `<span class="sep" aria-hidden="true"></span><span>${p.read}분 분량</span>`)}<h2 class="t-title ttl clamp3"><a href="#">${esc(p.title)}</a></h2><p class="desc clamp3">${esc(p.desc)}</p></div></article>`;
+
+const moon = `<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M13.5 10.2A6 6 0 0 1 5.8 2.5a6 6 0 1 0 7.7 7.7Z"/></svg>`;
+const sun = `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="currentColor"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>`;
+const chevL = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>`;
+const chevR = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>`;
+const copyIco = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="2"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg>`;
+
+function shell(theme, active, body){
+  return `<div class="site">
+    <a class="skip" href="#">본문으로 건너뛰기</a>
+    <header class="panel hdr">
+      <a class="logo" href="#">My Dev Blog</a>
+      <nav class="nav" aria-label="주 메뉴"><a href="#" ${active==="tags"?'aria-current="page"':""}>태그</a><a href="#" ${active==="about"?'aria-current="page"':""}>소개</a></nav>
+      <button class="tgl" type="button" aria-label="테마 전환">${theme==="dark"?sun:moon}</button>
+    </header>
+    <div class="panel main"><main>${body}</main>
+      <footer class="ftr t-meta"><span>© 2026 Your Name</span><nav aria-label="보조 링크"><a href="#">RSS</a><a href="#">소개</a><a href="#">GitHub</a></nav></footer>
+    </div></div>`;
+}
+const pills = active => `<nav class="pills" aria-label="태그">${["전체",...TAGS].map(t => `<a class="pill" href="#" ${(t===active)?'aria-current="page"':""}>${esc(t)}</a>`).join("")}</nav>`;
+
+function home(theme){
+  const [first,...rest] = POSTS;
+  return shell(theme, null, `
+    <div class="intro"><h1 class="t-title">개발하면서 배운 것들을 기록합니다.</h1><div class="t-meta meta"><span>Your Name</span><span class="sep" aria-hidden="true"></span><span>글 ${POSTS.length}개</span></div></div>
+    ${pills("전체")}${story(first)}<ul class="list">${rest.map(card).join("")}</ul>`);
+}
+function tagPage(theme){
+  const ps = POSTS.filter(p => p.tags.includes("nextjs"));
+  return shell(theme, "tags", `
+    <div class="intro"><h1 class="t-title">nextjs</h1><div class="t-meta">글 ${ps.length}개</div></div>
+    ${pills("nextjs")}<ul class="list">${ps.map(card).join("")}</ul>`);
+}
+function post(theme){
+  const p = POSTS[0];
+  const rel = [POSTS[4], POSTS[3], POSTS[6]];
+  return shell(theme, null, `<article class="post">
+    <a class="back" href="#">${chevL}목록</a>
+    <header class="phead">
+      <div class="chips">${p.tags.map(t => `<a class="chip" href="#">${t}</a>`).join("")}</div>
+      <h1 class="t-display">${esc(p.title)}</h1>
+      <p class="lede">${esc(p.desc)}</p>
+      <div class="t-meta meta"><time>${p.date}</time><span class="sep" aria-hidden="true"></span><span>${p.read}분 분량</span><span class="sep" aria-hidden="true"></span><span>12월 1일 수정</span></div>
+    </header>
+    <div class="prose">
+      <p>블로그 글은 자주 바뀌지 않는데 매 요청마다 DB를 읽을 이유가 없습니다. Next.js 16에서는 <code class="i">"use cache"</code>와 <code class="i">cacheLife</code>로 이 판단을 컴포넌트 단위로 내릴 수 있습니다.</p>
+      <h2 id="h-why">왜 정적으로 굳히나<a class="anc" href="#h-why" aria-label="'왜 정적으로 굳히나' 섹션 링크">#</a></h2>
+      <p>글 목록과 상세는 발행 순간에만 바뀝니다. 그래서 빌드 때 만들어 두고, 관리자가 글을 고치면 <a class="lnk" href="#">updateTag</a>로 해당 글만 다시 만듭니다.</p>
+      <div class="code" role="region" aria-label="tsx 코드"><div class="bar"><span class="lang">tsx</span><button class="copy" type="button">${copyIco}<span class="sr">코드 복사</span></button></div>
+<pre tabindex="0"><span class="k">export default async function</span> <span class="f">PostPage</span>({ params }) {
+  <span class="s">"use cache"</span>;
+  <span class="f">cacheLife</span>(<span class="s">"hours"</span>); <span class="c">// 한 시간마다 재검증</span>
+  <span class="k">const</span> post = <span class="k">await</span> <span class="f">getPostBySlug</span>(params.slug);
+  <span class="k">return</span> &lt;<span class="n">Article</span> post={post} /&gt;;
+}</pre></div>
+      <blockquote>캐시는 "언제 다시 만들지"를 정하는 일이지, "무엇을 저장할지"를 정하는 일이 아닙니다.</blockquote>
+      <ul><li>목록: 빌드 때 생성, <code class="i">posts</code> 태그로 무효화</li><li>상세: 최근 20개만 미리 생성, 나머지는 첫 요청 때</li></ul>
+    </div>
+    <section class="next" aria-label="이어 읽기">
+      <nav class="adj" aria-label="이전 글과 다음 글">
+        <a href="#"><span class="t-meta">${chevL}이전 글</span><div class="t-card clamp2">${esc(POSTS[1].title)}</div></a>
+        <a class="nx" href="#"><span class="t-meta">다음 글${chevR}</span><div class="t-card clamp2">Tailwind v4 @theme으로 라이트·다크 토큰 관리</div></a>
+      </nav>
+      <h2 class="t-heading">같은 태그의 글</h2>
+      <div class="rel"><ul class="list">${rel.map(card).join("")}</ul></div>
+    </section>
+  </article>`);
+}
+function tags(theme){
+  return shell(theme, "tags", `<div class="intro"><h1 class="t-title">태그</h1><div class="t-meta">주제 ${TAGS.length}개</div></div>
+    <ul class="tgrid">${TAGS.slice(0,4).map(t => {
+      const ps = POSTS.filter(p => p.tags.includes(t)), n = swatchOf(t);
+      return `<li class="tcard" style="--c-bg:var(--cover-${n}-bg);--c-ink:var(--cover-${n}-ink)"><div class="bar6" aria-hidden="true"></div>
+        <div class="top"><a class="t-heading" href="#">${t}</a><span class="t-meta">${ps.length}</span></div>
+        <ul>${ps.slice(0,2).map(p => `<li><a href="#">${esc(p.title)}</a></li>`).join("")}</ul></li>`;
+    }).join("")}</ul>`);
+}
+function covers(){
+  const names = ["sand","clay","bark","stone","brand"];
+  const cells = [1,2,3,4,5].map(n => PATS.map(pat => `<div class="cover" aria-hidden="true" style="--c-bg:var(--cover-${n}-bg);--c-ink:var(--cover-${n}-ink)"><div class="pat ${pat}"></div><span class="ini">${names[n-1][0]}</span></div>`).join("")).join("");
+  return `<div class="site"><div class="panel main"><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">${cells}</div>
+    <p class="t-meta" style="margin:16px 0 0">행: ${names.join(", ")} / 열: 사선, 점, 동심원</p></div></div>`;
+}
+
+const R = { home, tag:tagPage, post, tags, covers };
+document.querySelectorAll(".frame").forEach(f => {
+  f.classList.add(f.dataset.theme === "dark" ? "t-dark" : "t-light");
+  f.innerHTML = R[f.dataset.screen](f.dataset.theme);
+});
+</script>
+</body>
+</html>
