@@ -26,11 +26,14 @@ export type ImageStorage = {
 
 export const isLocalStorage = () => process.env.IMAGE_STORAGE === "local";
 
-/** 공개 이미지 주소의 기준(끝 / 없음). 렌더링(srcset)과 저장 동기화의 판별 기준이다. 설정이 없으면 null */
+/**
+ * 공개 이미지 주소의 기준(끝 / 없음). 렌더링(srcset)과 저장 동기화의 판별 기준이다. 설정이 없으면 null.
+ * 가짜 저장소 모드에서는 파일이 로컬에만 있으므로 R2_PUBLIC_BASE_URL이 있어도 로컬 라우트를 쓴다
+ * (getImageStorage와 같은 우선순위).
+ */
 export function imagePublicBase(): string | null {
-  const configured = process.env.R2_PUBLIC_BASE_URL?.trim().replace(/\/+$/, "");
-  if (configured) return configured;
-  return isLocalStorage() ? `${site.url}/api/dev-storage` : null;
+  if (isLocalStorage()) return `${site.url}/api/dev-storage`;
+  return process.env.R2_PUBLIC_BASE_URL?.trim().replace(/\/+$/, "") || null;
 }
 
 // ── R2 ──────────────────────────────────────────────────────────────────────
