@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { savePostAction } from "@/app/admin/actions";
+import { UploadList, useImageUploader, type UploadResult, type UploadTarget } from "@/components/image-uploader";
 import { PostCover } from "@/components/post-list";
 import {
   POST_LIMITS,
@@ -98,6 +99,14 @@ function Counter({ value, max }: { value: number; max: number }) {
   );
 }
 
+/** 업로드 중 본문에 넣는 자리표시. 끝나면 실제 이미지 Markdown으로 바뀐다 */
+const placeholderOf = (id: string) => `![업로드 중…](#upload-${id})`;
+const ALT_HINT = "이미지 설명";
+
+/** 형식 검사는 processImage가 하고 실패 이유를 목록에 보여준다 */
+const filesOf = (list: FileList | null | undefined) => [...(list ?? [])];
+const hasFiles = (e: React.DragEvent) => [...e.dataTransfer.types].includes("Files");
+
 function initialValues(post?: Initial): Values {
   return {
     title: post?.title ?? "",
@@ -128,6 +137,65 @@ export function PostForm({ post }: { post?: Initial }) {
   const set = (name: PostField) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setValues((v) => ({ ...v, [name]: e.target.value }));
 
+  // ── 이미지 업로드 (docs/image-upload 2.1) ──
+  const contentRef = useRef<HTMLTextAreaElement>(null);
+  const bodyFileRef = useRef<HTMLInputElement>(null);
+  const coverFileRef = useRef<HTMLInputElement>(null);
+  /** 업로드가 끝나 삽입된 Markdown. 본문이 바뀐 뒤 alt 자리("이미지 설명")를 선택해 바로 입력하게 한다 */
+  const selectAlt = useRef<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+
+  const uploader = useImageUploader({
+    onSuccess(id: string, target: UploadTarget, result: UploadResult) {
+      if (target === "cover") {
+        setValues((v) => ({ ...v, coverImage: result.url }));
+        return;
+      }
+      const markdown = `![${ALT_HINT}](${result.url})`;
+      setValues((v) => ({ ...v, content: v.content.replace(placeholderOf(id), markdown) }));
+      selectAlt.current = markdown;
+    },
+    onRemove(id: string, target: UploadTarget) {
+      if (target !== "content") return;
+      const placeholder = placeholderOf(id);
+      setValues((v) => ({ ...v, content: v.content.replace(`${placeholder}\n`, "").replace(placeholder, "") }));
+    },
+  });
+
+  useEffect(() => {
+    const markdown = selectAlt.current;
+    const el = contentRef.current;
+    if (!markdown || !el) return;
+    selectAlt.current = null;
+    const at = el.value.indexOf(markdown);
+    if (at >= 0) {
+      el.focus();
+      el.setSelectionRange(at + 2, at + 2 + ALT_HINT.length);
+    }
+  }, [values.content]);
+
+  /**
+   * 커서가 있는 줄의 다음 줄에 파일마다 자리표시 한 줄씩 넣고 업로드를 시작한다.
+   * 줄 중간(문장·URL 한가운데)에 끼워 넣어 기존 Markdown을 깨뜨리지 않도록 줄 끝을 기준으로 한다.
+   */
+  function uploadToContent(files: File[]) {
+    if (files.length === 0) return;
+    const ids = uploader.add(files, "content");
+    const el = contentRef.current;
+    setValues((v) => {
+      const caret = el ? Math.min(el.selectionEnd, v.content.length) : v.content.length;
+      const lineEnd = v.content.indexOf("\n", caret);
+      const at = lineEnd === -1 ? v.content.length : lineEnd;
+      const before = v.content.slice(0, at);
+      const after = v.content.slice(at);
+      const lead = before === "" || before.endsWith("\n") ? "" : "\n";
+      const block = ids.map(placeholderOf).join("\n");
+      return { ...v, content: before + lead + block + (after.startsWith("\n") ? "" : "\n") + after };
+    });
+  }
+
+  const uploading = uploader.items.some((it) => it.status !== "error" || it.canRetry);
+
   const errors = state.fieldErrors;
   const errorCount = Object.keys(errors).length;
   const tagList = parseTags(values.tags);
@@ -147,8 +215,9 @@ export function PostForm({ post }: { post?: Initial }) {
           </Link>
           <h1 className="mt-1 text-[28px] font-medium leading-tight tracking-tight">{editing ? "글 수정" : "새 글"}</h1>
         </div>
+        {uploading && <span className="text-[13px] text-muted">이미지 업로드가 끝나면 저장할 수 있습니다</span>}
         <button
-          disabled={isPending}
+          disabled={isPending || uploading}
           className="h-10 rounded-full bg-chip-active px-5 text-[14px] font-medium text-chip-active-fg transition-opacity hover:opacity-90 disabled:opacity-60"
         >
           {isPending ? "저장 중…" : editing ? "변경 저장" : "저장"}
@@ -217,17 +286,71 @@ export function PostForm({ post }: { post?: Initial }) {
 
           <Field name="content" label="본문 (Markdown)" error={errors.content}>
             <textarea
+              ref={contentRef}
               id="content"
               name="content"
               required
               rows={24}
-              placeholder={"# 제목\n\n본문을 Markdown으로 작성하세요"}
+              placeholder={"# 제목\n\n본문을 Markdown으로 작성하세요. 이미지는 끌어다 놓거나 붙여넣을 수 있습니다."}
               value={values.content}
               onChange={set("content")}
+              onDragOver={(e) => {
+                if (!hasFiles(e)) return;
+                e.preventDefault();
+                setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(e) => {
+                setDragging(false);
+                const files = filesOf(e.dataTransfer.files);
+                if (files.length === 0) return;
+                e.preventDefault();
+                uploadToContent(files);
+              }}
+              onPaste={(e) => {
+                const files = filesOf(e.clipboardData.files);
+                if (files.length === 0) return;
+                e.preventDefault();
+                uploadToContent(files);
+              }}
               {...describe("content", errors.content, false)}
-              className={`${field} min-h-[50dvh] resize-y font-mono text-[14px] leading-relaxed`}
+              className={`${field} min-h-[50dvh] resize-y font-mono text-[14px] leading-relaxed ${dragging ? "outline-2 outline-offset-2 outline-accent" : ""}`}
             />
           </Field>
+
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => bodyFileRef.current?.click()}
+                className="h-9 rounded-full bg-chip px-4 text-[13px] font-medium transition-colors hover:bg-chip-hover"
+              >
+                이미지 추가
+              </button>
+              <input
+                ref={bodyFileRef}
+                type="file"
+                accept="image/*"
+                multiple
+                hidden
+                aria-label="본문 이미지 파일"
+                onChange={(e) => {
+                  uploadToContent(filesOf(e.target.files));
+                  e.target.value = "";
+                }}
+              />
+              <p id="image-privacy" className="min-w-0 flex-1 text-[12px] text-muted">
+                사진의 위치(GPS)·기기 정보는 올리기 전에 지워집니다. 사진 속 주소·번호판·얼굴·화면의 개인정보는 직접 가려 주세요.
+                GIF는 변환 없이 8MB까지, SVG는 올릴 수 없습니다.
+              </p>
+            </div>
+            <UploadList
+              items={uploader.items.filter((it) => it.target === "content")}
+              onCancel={uploader.cancel}
+              onRetry={uploader.retry}
+              onDismiss={uploader.dismiss}
+            />
+          </div>
         </div>
 
         {/* 설정 사이드바 (모바일에서는 본문 아래) */}
@@ -298,6 +421,33 @@ export function PostForm({ post }: { post?: Initial }) {
                 className={field}
               />
             </Field>
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => coverFileRef.current?.click()}
+                className="h-9 rounded-full bg-chip px-4 text-[13px] font-medium transition-colors hover:bg-chip-hover"
+              >
+                커버 이미지 업로드
+              </button>
+              <input
+                ref={coverFileRef}
+                type="file"
+                accept="image/*"
+                hidden
+                aria-label="커버 이미지 파일"
+                onChange={(e) => {
+                  const files = filesOf(e.target.files).slice(0, 1);
+                  if (files.length) uploader.add(files, "cover");
+                  e.target.value = "";
+                }}
+              />
+              <UploadList
+                items={uploader.items.filter((it) => it.target === "cover")}
+                onCancel={uploader.cancel}
+                onRetry={uploader.retry}
+                onDismiss={uploader.dismiss}
+              />
+            </div>
           </section>
 
           <section className={`${card} space-y-4`}>

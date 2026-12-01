@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { imageRenderInfo } from "@/lib/image-key";
 import type { PostSummary } from "@/lib/posts";
 import { formatDate } from "@/lib/site";
 
@@ -60,13 +61,20 @@ export function PostCover({
   className?: string;
 }) {
   if (post.coverImage) {
+    // 업로드 커버(키에 -{w}x{h})면 1440·2400 srcset과 크기를 붙인다 (docs/image-upload 2.6)
+    const info = imageRenderInfo(post.coverImage);
     return (
       <div className={`relative aspect-[16/10] overflow-hidden bg-elevated ${className}`}>
-        {/* 외부 URL을 그대로 쓰므로 next/image(remotePatterns) 대신 img 사용 */}
+        {/* 외부 URL·업로드 변형을 그대로 쓰므로 next/image(remotePatterns) 대신 img 사용 */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={post.coverImage}
+          srcSet={info?.srcset ?? undefined}
+          sizes={info?.srcset ? (large ? "(min-width: 768px) 680px, 100vw" : "(min-width: 768px) 400px, 100vw") : undefined}
+          width={info?.width}
+          height={info?.height}
           alt=""
+          decoding="async"
           loading={large ? "eager" : "lazy"}
           className="size-full object-cover transition-[filter] duration-(--duration-slow) group-hover:brightness-[0.96] group-active:brightness-[0.97]"
         />

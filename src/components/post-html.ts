@@ -1,7 +1,9 @@
 import "server-only";
 import { cacheLife } from "next/cache";
 import { bundledLanguages, bundledLanguagesAlias, codeToHtml } from "shiki";
+import { imageRenderInfo } from "@/lib/image-key";
 import type { PostSummary } from "@/lib/posts";
+import { imagePublicBase } from "@/lib/storage";
 
 /*
  * 글 상세 보조 함수 (02-design 3.8~3.11).
@@ -68,6 +70,28 @@ async function renderCodePre(escapedCode: string, language: string, name: string
 
 const codeBlockPattern = /<pre><code(?: class="language-([^"]*)")?>([\s\S]*?)<\/code><\/pre>/g;
 
+/** 본문 폭 680px(≥760px 화면), 그 아래는 화면 폭 */
+export const POST_IMAGE_SIZES = "(min-width: 760px) 680px, 100vw";
+
+/**
+ * 본문 이미지 (docs/image-upload 2.6). 모두 lazy·async 디코드.
+ * 업로드 이미지(공개 주소 아래, 키에 -{w}x{h})면 width/height와 1440·2400 srcset을 붙인다.
+ * 크기는 URL에서만 읽으므로 결과가 입력 HTML(과 빌드 때 고정되는 공개 주소)에만 의존한다.
+ */
+function enhanceImage(tag: string, base: string | null) {
+  const src = /\ssrc="([^"]*)"/.exec(tag)?.[1];
+  const add: string[] = [];
+  const has = (name: string) => new RegExp(`\\s${name}=`).test(tag);
+  const info = src && base ? imageRenderInfo(decodeEntities(src), base) : null;
+  if (info) {
+    if (info.srcset && !has("srcset")) add.push(`srcset="${escapeHtml(info.srcset)}"`, `sizes="${POST_IMAGE_SIZES}"`);
+    if (!has("width") && !has("height")) add.push(`width="${info.width}"`, `height="${info.height}"`);
+  }
+  if (!has("loading")) add.push('loading="lazy"');
+  if (!has("decoding")) add.push('decoding="async"');
+  return add.length ? tag.replace(/^<img\b/, `<img ${add.join(" ")}`) : tag;
+}
+
 /**
  * marked가 만든 HTML을 상세 페이지 구조로 바꾼다.
  * - h2/h3: 문서 안에서 유일한 id + '#' 앵커 링크 (이미 id가 있으면 그대로 둠)
@@ -86,6 +110,7 @@ export async function enhancePostHtml(html: string) {
     }),
   );
   let blockIndex = 0;
+  const imageBase = imagePublicBase();
 
   const used = new Map<string, number>();
   return html
@@ -106,7 +131,8 @@ export async function enhancePostHtml(html: string) {
         `${blocks[blockIndex++]}</div>`
       );
     })
-    .replace(/<table>([\s\S]*?)<\/table>/g, '<div class="table-wrap"><table>$1</table></div>');
+    .replace(/<table>([\s\S]*?)<\/table>/g, '<div class="table-wrap"><table>$1</table></div>')
+    .replace(/<img\b[^>]*>/g, (tag) => enhanceImage(tag, imageBase));
 }
 
 /** 읽는 시간: max(1, round(본문 글자 수 / 500))분. 본문 글자 수는 렌더된 HTML의 텍스트(공백 제외) 기준 */

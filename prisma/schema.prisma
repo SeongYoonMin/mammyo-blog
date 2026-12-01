@@ -19,8 +19,30 @@ model Post {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   tags        Tag[]
+  images      Image[] // 본문·커버에서 쓰는 업로드 이미지(저장 때 동기화)
 
   @@index([published, publishedAt])
+}
+
+// ── 업로드 이미지 (Cloudflare R2, docs/image-upload) ──
+enum ImageStatus {
+  PENDING // presigned URL 발급됨, 업로드 확인 전
+  READY // HEAD 확인 끝, 본문에 쓸 수 있음
+}
+
+model Image {
+  id        String      @id @default(cuid())
+  status    ImageStatus @default(PENDING)
+  mime      String // image/webp | image/jpeg | image/gif
+  width     Int // 가장 큰 변형 기준
+  height    Int
+  bytes     Int // 가장 큰 변형 크기
+  variants  Json // [{ key, width, height, bytes }] — 작은 것부터
+  posts     Post[]
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@index([status, createdAt])
 }
 
 model Tag {
