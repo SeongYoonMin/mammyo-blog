@@ -10,7 +10,9 @@
 |---|---|
 | `npx tsc --noEmit` | exit 0 |
 | `npm run lint` | exit 0 |
-| `IMAGE_STORAGE=local R2_PUBLIC_BASE_URL=http://localhost:3200/api/dev-storage npx next build` | exit 0, Turbopack 경고 0, 공개 페이지 정적 출력(`ensureStatic`) 통과 |
+| `IMAGE_STORAGE=local NEXT_PUBLIC_SITE_URL=http://localhost:3200 npx next build` | exit 0, Turbopack 경고 0, 공개 페이지 정적 출력(`ensureStatic`) 통과 |
+
+> 코디네이터 수정(병합 검증 중): `.env`에 실제 `R2_PUBLIC_BASE_URL`이 있으면 가짜 저장소 모드에서도 그 주소가 이미지 공개 주소로 쓰여 본문 이미지가 깨졌다. `imagePublicBase()`가 `getImageStorage()`와 같이 가짜 저장소 모드를 먼저 보도록 바꿨고, E2E 빌드는 `R2_PUBLIC_BASE_URL` 덮어쓰기 대신 `NEXT_PUBLIC_SITE_URL`을 3200으로 맞춘다. 실제 R2 값이 `.env`에 있는 상태에서 21 passed / 0 failed 확인.
 | `IMAGE_STORAGE=local npx playwright test` | exit 0 — **21 passed, 0 failed, 2 skipped**(기존 public.spec의 모바일 전용·데스크톱 전용 테스트가 다른 프로젝트에서 의도대로 skip) |
 
 - DB는 Neon **dev** 브랜치(`E:/blog/.env`)를 파일 복사 없이 프로세스 환경변수로만 읽었다.

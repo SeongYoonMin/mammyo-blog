@@ -114,9 +114,10 @@ npm run test:e2e                  # next start(3200)를 띄워 데스크톱 1280
 - 이미 떠 있는 서버를 쓰려면 `E2E_BASE_URL=http://localhost:3000 npm run test:e2e`.
 - **이미지 업로드 E2E**(`e2e/admin-images.spec.ts`)는 `IMAGE_STORAGE=local`일 때만 켜집니다. 빌드·실행·테스트 모두 같은 값으로 합니다.
   ```bash
-  IMAGE_STORAGE=local R2_PUBLIC_BASE_URL=http://localhost:3200/api/dev-storage npx next build
+  IMAGE_STORAGE=local NEXT_PUBLIC_SITE_URL=http://localhost:3200 npx next build
   IMAGE_STORAGE=local npx playwright test
   ```
+  가짜 저장소 모드에서는 `R2_PUBLIC_BASE_URL`과 상관없이 `NEXT_PUBLIC_SITE_URL/api/dev-storage`가 이미지 공개 주소가 되므로, 빌드 때 사이트 주소를 E2E 서버 포트(3200)로 맞춥니다(`NEXT_PUBLIC_` 값은 빌드에 박힘). 실제 R2 값이 `.env`에 있어도 됩니다.
   global setup이 `DATABASE_URL`(개발 브랜치만 쓸 것)에 `ADMIN_EMAIL` 사용자의 세션 행을 넣고 Better Auth 서명 쿠키로 로그인 상태를 만들며, teardown이 테스트 글(`e2e-img-*`)·이미지·세션을 지웁니다. 업로드·EXIF 제거·드래그·실패 주입(PUT 500)·취소·SVG/비관리자 거부·공개 글의 width/height·lazy·srcset·og:image·Cron 인증을 확인합니다.
 - 타입·린트: `npx tsc --noEmit`, `npm run lint`
 
