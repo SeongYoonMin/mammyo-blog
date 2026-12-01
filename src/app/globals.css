@@ -1,47 +1,92 @@
 @import "tailwindcss";
-@plugin "@tailwindcss/typography";
 
 /* 다크 모드: <html class="dark"> 기준 (시스템 설정은 초기 스크립트에서 반영) */
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * 색 토큰 (designbookmark.com/motion 참고)
- * canvas: 페이지 바탕 / surface: 사이드바·메인 패널 / elevated: 패널 안의 카드
- * chip: 알약형 버튼 / chip-active: 선택된 알약 / muted: 보조 텍스트
+ * 디자인 토큰 (docs/site-design/02-design.md 2절, "작업대 위의 견본")
+ * canvas: 페이지 바탕 / surface: 헤더·본문 패널 / elevated: 패널 안의 면
+ * chip: 알약·인라인 코드 / chip-active: 선택 알약 / muted: 보조 텍스트
+ * subtle: 텍스트 금지(아이콘·마커·장식 전용, 대비 3:1 계층)
+ * 모든 면 색은 불투명 값이라 부모 바탕과 관계없이 대비가 고정된다.
  */
 :root {
-  --canvas: #f2f2f7;
+  --canvas: #e6e4e0;
   --surface: #ffffff;
-  --elevated: rgba(116, 116, 128, 0.06);
-  --elevated-hover: rgba(116, 116, 128, 0.1);
-  --chip: rgba(116, 116, 128, 0.08);
-  --brand: #aa9281; /* 대표 컬러: 다크샌디. 면(알약·커버)에 사용 */
-  --brand-fg: #2a211b; /* brand 위 글자 (5.4:1) */
-  --accent: #7a6555; /* 흰 바탕 위 글자·링크용으로 진하게 (5.5:1) */
+  --elevated: #f6f5f3;
+  --elevated-hover: #efedea;
+  --chip: #efedea;
+  --chip-hover: #e6e3df;
+  --brand: #aa9281; /* 대표 컬러: 다크샌디. 작은 면(선택 알약)에만 사용 */
+  --brand-fg: #2a211b; /* brand 위 글자 (5.36:1) */
+  --accent: #7a6555; /* 링크·활성 글자·포커스 링. surface/elevated/chip/code-bg 위에서만 글자로 사용 */
   --chip-active: var(--brand);
   --chip-active-fg: var(--brand-fg);
-  --fg: #000000;
-  --muted: rgba(60, 60, 67, 0.6);
-  --hairline: rgba(60, 60, 67, 0.12);
+  --fg: #201c19;
+  --muted: #5f5852;
+  --subtle: #8f8780;
+  --hairline: #e4e1dd;
+  --ring-panel: rgba(32, 28, 25, 0.06);
+  --code-bg: #f6f5f3;
+  --code-border: #e4e1dd;
+  --selection: rgba(170, 146, 129, 0.28);
+
+  /* 견본 커버(썸네일 없는 글). 장식 요소라 텍스트 대비 기준 대상이 아니다 */
+  --cover-1-bg: #ede6df;
+  --cover-1-ink: #cdbbac;
+  --cover-2-bg: #e6d3c6;
+  --cover-2-ink: #c29f88;
+  --cover-3-bg: #d5c5b8;
+  --cover-3-ink: #a68c7a;
+  --cover-4-bg: #e3e2dd;
+  --cover-4-ink: #b9b5ac;
+  --cover-5-bg: #aa9281;
+  --cover-5-ink: #8f7767;
+  --pattern-opacity: 0.55;
+
+  --shadow-panel: 0 0 0 1px var(--ring-panel);
+  --shadow-pop: 0 6px 20px -6px rgba(32, 28, 25, 0.18), 0 0 0 1px var(--ring-panel);
 }
 .dark {
   --canvas: #000000;
-  --surface: rgba(255, 255, 255, 0.05);
-  --elevated: rgba(255, 255, 255, 0.05);
-  --elevated-hover: rgba(255, 255, 255, 0.08);
-  --chip: rgba(116, 116, 128, 0.12);
+  --surface: #1a1816;
+  --elevated: #242120;
+  --elevated-hover: #2a2725;
+  --chip: #2a2725;
+  --chip-hover: #34302d;
   --brand: #aa9281;
   --brand-fg: #2a211b;
-  --accent: #c2ae9f; /* 어두운 바탕 위 글자·링크용으로 밝게 (9.1:1) */
+  --accent: #c2ae9f;
   --chip-active: var(--brand);
   --chip-active-fg: var(--brand-fg);
-  --fg: #ffffff;
-  --muted: rgba(235, 235, 245, 0.6);
-  --hairline: rgba(235, 235, 245, 0.1);
+  --fg: #f3efeb;
+  --muted: #aaa29b;
+  --subtle: #79726c;
+  --hairline: #34302d;
+  --ring-panel: rgba(243, 239, 235, 0.07);
+  --code-bg: #121110;
+  --code-border: #2a2725;
+  --selection: rgba(170, 146, 129, 0.35);
+
+  --cover-1-bg: #2a2420;
+  --cover-1-ink: #54463c;
+  --cover-2-bg: #31241d;
+  --cover-2-ink: #6b4e3d;
+  --cover-3-bg: #262019;
+  --cover-3-ink: #7d6656;
+  --cover-4-bg: #22211f;
+  --cover-4-ink: #4f4c47;
+  --cover-5-bg: #3a3029;
+  --cover-5-ink: #8c7564;
+  --pattern-opacity: 0.7;
+
+  --shadow-pop: 0 6px 20px -6px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--ring-panel);
 }
 
 @theme inline {
   --font-sans: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  /* --font-jetbrains는 layout.tsx의 next/font가 <html>에 정의한다 */
+  --font-mono: var(--font-jetbrains), "JetBrains Mono", ui-monospace, "D2Coding", Consolas, monospace;
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
   --color-elevated: var(--elevated);
@@ -50,12 +95,111 @@
   --color-brand-fg: var(--brand-fg);
   --color-accent: var(--accent);
   --color-chip: var(--chip);
+  --color-chip-hover: var(--chip-hover);
   --color-chip-active: var(--chip-active);
   --color-chip-active-fg: var(--chip-active-fg);
   --color-fg: var(--fg);
   --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
   --color-hairline: var(--hairline);
+  --color-code-bg: var(--code-bg);
+  --color-code-border: var(--code-border);
   --radius-panel: 20px;
+  --radius-cover: 14px;
+  --radius-code: 12px;
+  --radius-inline: 6px;
+  --shadow-panel: var(--shadow-panel);
+  --shadow-pop: var(--shadow-pop);
+}
+
+@theme {
+  --duration-fast: 150ms;
+  --duration-base: 250ms;
+  --duration-slow: 400ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* ── 타이포 유틸리티 (2.3절). 모바일 → ≥768px ─────────────────────── */
+@utility text-display {
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  @media (width >= 48rem) {
+    font-size: 40px;
+  }
+}
+@utility text-title {
+  font-size: 24px;
+  line-height: 1.3;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  @media (width >= 48rem) {
+    font-size: 30px;
+  }
+}
+@utility text-heading {
+  font-size: 20px;
+  line-height: 1.35;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  @media (width >= 48rem) {
+    font-size: 22px;
+  }
+}
+@utility text-card {
+  font-size: 17px;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  @media (width >= 48rem) {
+    font-size: 18px;
+  }
+}
+@utility text-body {
+  font-size: 16px;
+  line-height: 1.65;
+  font-weight: 400;
+}
+@utility text-prose {
+  font-size: 17px;
+  line-height: 1.75;
+  font-weight: 400;
+}
+@utility text-meta {
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+}
+@utility text-micro {
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 500;
+}
+
+/* 시각 크기가 44px보다 작은 링크·버튼의 세로 히트 영역 확장: hit-y-4 → ::before { inset: -4px 0 } */
+@utility hit-y-* {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: calc(--value(integer) * -1px) 0;
+  }
+}
+
+/* 가로 스크롤 알약 줄의 스크롤바 숨김 + 좌우 끝 페이드 (왼쪽 16px, 오른쪽 24px) */
+@utility scroll-fade {
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 24px), transparent);
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 html {
@@ -65,14 +209,332 @@ html.dark {
   color-scheme: dark;
 }
 
-/*
- * 전역 키보드 포커스 링. base 레이어에 두어 기본값으로 쓰고,
- * 컴포넌트에서 Tailwind 유틸리티(outline-none 등)로 덮어쓸 수 있게 한다.
- * (레이어 밖 규칙은 모든 @layer 규칙보다 우선해 유틸리티가 무시된다.)
- */
 @layer base {
+  body {
+    word-break: keep-all;
+  }
+  ::selection {
+    background: var(--selection);
+  }
+  /*
+   * 전역 키보드 포커스 링. base 레이어에 두어 기본값으로 쓰고,
+   * 컴포넌트에서 Tailwind 유틸리티(outline-none 등)로 덮어쓸 수 있게 한다.
+   * (레이어 밖 규칙은 모든 @layer 규칙보다 우선해 유틸리티가 무시된다.)
+   */
   :focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+  }
+  /* 프로그램 포커스 대상(skip link 도착점, 라우트 이동 후 h1)은 링을 그리지 않는다 */
+  [tabindex="-1"]:focus {
+    outline: none;
+  }
+}
+
+/* ── 견본 커버 (3.5절)와 카드 포커스 ───────────────────────────────── */
+@layer components {
+  .swatch {
+    position: relative;
+    overflow: hidden;
+    background: var(--c-bg);
+    container-type: size;
+  }
+  .swatch-pattern {
+    position: absolute;
+    inset: -12px;
+    opacity: var(--pattern-opacity);
+    transition: transform var(--duration-slow) var(--ease-out);
+  }
+  .swatch-pattern[data-pattern="lines"] {
+    background: repeating-linear-gradient(135deg, var(--c-ink) 0 1px, transparent 1px 11px);
+  }
+  .swatch-pattern[data-pattern="dots"] {
+    background: radial-gradient(var(--c-ink) 1.2px, transparent 1.7px) 0 0 / 14px 14px;
+  }
+  .swatch-pattern[data-pattern="rings"] {
+    background: repeating-radial-gradient(circle at 100% 100%, transparent 0 13px, var(--c-ink) 13px 14px);
+  }
+  .swatch-initial {
+    position: absolute;
+    right: -3%;
+    bottom: -18%;
+    font-size: 130cqh;
+    line-height: 0.8;
+    font-weight: 800;
+    letter-spacing: -0.06em;
+    color: var(--c-ink);
+    user-select: none;
+  }
+  @media (hover: hover) {
+    .group:hover .swatch-pattern {
+      transform: translate(6px, -6px);
+    }
+  }
+
+  /* 카드: 제목 링크가 카드 전체를 덮고, 포커스 링은 카드 외곽에 그린다 */
+  .card-focus:has(.card-link:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 6px;
+    border-radius: 18px;
+  }
+  .card-link:focus-visible {
+    outline: none;
+  }
+}
+
+/* ── 글 본문 (3.9절) ───────────────────────────────────────────── */
+@layer components {
+  .post-body {
+    font-size: 17px;
+    line-height: 1.75;
+    color: var(--fg);
+    text-wrap: pretty;
+    overflow-wrap: break-word;
+  }
+  .post-body > * + * {
+    margin-top: 1.25em;
+  }
+  .post-body :where(h2, h3) {
+    position: relative;
+    font-weight: 650;
+    text-wrap: balance;
+    scroll-margin-top: 24px;
+  }
+  .post-body h2 {
+    font-size: 24px;
+    line-height: 1.35;
+    letter-spacing: -0.015em;
+    margin-top: 2.6em;
+  }
+  .post-body h3 {
+    font-size: 19px;
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+    margin-top: 2em;
+  }
+  .post-body > h2 + * {
+    margin-top: 0.8em;
+  }
+  .post-body > h3 + * {
+    margin-top: 0.6em;
+  }
+  .post-body > :first-child {
+    margin-top: 0;
+  }
+  @media (width >= 48rem) {
+    .post-body h2 {
+      font-size: 26px;
+    }
+    .post-body h3 {
+      font-size: 20px;
+    }
+  }
+  .post-body h4 {
+    font-weight: 650;
+  }
+
+  /* 제목 앵커 #: 평소 subtle, 제목 hover·링크 focus 시 accent. 터치 기기에서도 항상 보인다 */
+  .heading-anchor {
+    display: inline-flex;
+    width: 32px;
+    height: 44px;
+    margin: -10px 0 -10px 2px;
+    vertical-align: middle;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    color: var(--subtle);
+    font-weight: 500;
+    text-decoration: none;
+    transition: color var(--duration-fast);
+  }
+  .post-body :where(h2, h3):hover .heading-anchor,
+  .heading-anchor:focus-visible {
+    color: var(--accent);
+  }
+  @media (width >= 80rem) {
+    .heading-anchor {
+      position: absolute;
+      left: -40px;
+      top: 50%;
+      transform: translateY(-50%);
+      margin: 0;
+    }
+  }
+
+  .post-body a:not(.heading-anchor) {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+  @media (hover: hover) {
+    .post-body a:not(.heading-anchor):hover {
+      text-decoration-thickness: 2px;
+    }
+  }
+  .post-body strong {
+    font-weight: 650;
+  }
+  .post-body :not(pre) > code {
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+    background: var(--chip);
+    color: var(--fg);
+    border-radius: var(--radius-inline);
+    padding: 0.12em 0.35em;
+  }
+  .post-body blockquote {
+    border-left: 3px solid var(--brand);
+    padding: 2px 0 2px 18px;
+    color: var(--muted);
+  }
+  .post-body blockquote > * + * {
+    margin-top: 0.8em;
+  }
+  .post-body :where(ul, ol) {
+    padding-left: 1.3em;
+  }
+  .post-body ul {
+    list-style: disc;
+  }
+  .post-body ol {
+    list-style: decimal;
+  }
+  .post-body li + li,
+  .post-body li > :where(ul, ol) {
+    margin-top: 0.4em;
+  }
+  .post-body li::marker {
+    color: var(--subtle);
+  }
+  .post-body img {
+    border-radius: var(--radius-code);
+    max-width: 100%;
+    height: auto;
+  }
+  .post-body figcaption {
+    margin-top: 8px;
+    text-align: center;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+  .post-body hr {
+    border: 0;
+    border-top: 1px solid var(--hairline);
+    margin: 3em 0;
+  }
+  .post-body .table-wrap {
+    overflow-x: auto;
+  }
+  .post-body table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  .post-body :where(th, td) {
+    border: 1px solid var(--hairline);
+    padding: 8px 12px;
+    text-align: left;
+    vertical-align: top;
+  }
+  .post-body th {
+    background: var(--elevated);
+    font-weight: 600;
+  }
+
+  /* 코드 블록 (3.10절): GitHub Light/Dark 색, 배경만 토큰 */
+  .code-block {
+    border: 1px solid var(--code-border);
+    background: var(--code-bg);
+    border-radius: var(--radius-code);
+    overflow: hidden;
+  }
+  .code-block-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 44px;
+    padding: 0 6px 0 16px;
+    border-bottom: 1px solid var(--code-border);
+  }
+  .code-block-lang {
+    font-size: 12px;
+    line-height: 1.4;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .code-copy {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    color: var(--muted);
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast),
+      color var(--duration-fast);
+  }
+  .code-copy::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
+  @media (hover: hover) {
+    .code-copy:hover {
+      background: var(--chip);
+      color: var(--fg);
+    }
+  }
+  .code-copy:active {
+    background: var(--chip-hover);
+  }
+  .code-copy .icon-done,
+  .code-copy[data-copied] .icon-copy {
+    display: none;
+  }
+  .code-copy[data-copied] .icon-done {
+    display: block;
+  }
+  .code-block pre {
+    margin: 0;
+    padding: 14px 20px 16px;
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    line-height: 1.7;
+    color: #1f2328; /* GitHub Light 기본 글자 (shiki 미적용 블록) */
+    background: transparent !important;
+    word-break: normal;
+    white-space: pre;
+    tab-size: 2;
+  }
+  .dark .code-block pre {
+    color: #e6edf3; /* GitHub Dark 기본 글자 */
+  }
+  .code-block pre code {
+    font-family: inherit;
+  }
+  /* shiki 이중 테마 출력: 토큰마다 --shiki-light / --shiki-dark 변수 */
+  .code-block .shiki span {
+    color: var(--shiki-light);
+  }
+  .dark .code-block .shiki span {
+    color: var(--shiki-dark);
+  }
+}
+
+/* 모션 축소: CSS 전환·애니메이션을 끈다 (motion 라이브러리는 MotionConfig reducedMotion="user") */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
