@@ -51,3 +51,7 @@ next-env.d.ts
 /test-results/
 /playwright-report/
 /blob-report/
+
+# 이미지 업로드 로컬 가짜 저장소·E2E 관리자 세션
+/.e2e-storage/
+/playwright/.auth/

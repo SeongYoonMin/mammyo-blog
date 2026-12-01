@@ -8,8 +8,23 @@ import { defineConfig, devices } from "@playwright/test";
 const port = 3200;
 const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${port}`;
 
+/**
+ * 관리자 이미지 업로드 E2E (docs/image-upload): IMAGE_STORAGE=local일 때만 켠다.
+ * 서버(next start)도 같은 환경변수로 떠야 하므로 빌드·실행·테스트를 모두 IMAGE_STORAGE=local로 한다.
+ * global setup이 DB에 관리자 세션을 만들고, teardown이 테스트 글·이미지·세션을 지운다.
+ */
+const adminE2E = process.env.IMAGE_STORAGE === "local";
+if (adminE2E) {
+  process.env.R2_PUBLIC_BASE_URL ??= `${baseURL}/api/dev-storage`;
+  process.env.CRON_SECRET ??= "e2e-cron-secret-local-only";
+}
+const ADMIN_SPEC = /admin-.*\.spec\.ts$/;
+
 export default defineConfig({
   testDir: "./e2e",
+  testIgnore: ["**/admin-helpers.ts", "**/admin.setup.ts", "**/admin.teardown.ts"],
+  globalSetup: adminE2E ? "./e2e/admin.setup.ts" : undefined,
+  globalTeardown: adminE2E ? "./e2e/admin.teardown.ts" : undefined,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
@@ -19,11 +34,25 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
+    {
+      name: "desktop",
+      testIgnore: ADMIN_SPEC,
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } },
+    },
     {
       name: "mobile",
+      testIgnore: ADMIN_SPEC,
       use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
     },
+    ...(adminE2E
+      ? [
+          {
+            name: "admin",
+            testMatch: ADMIN_SPEC,
+            use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, storageState: "playwright/.auth/admin.json" },
+          },
+        ]
+      : []),
   ],
   webServer: process.env.E2E_BASE_URL
     ? undefined

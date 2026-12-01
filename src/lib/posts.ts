@@ -2,7 +2,9 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { marked } from "marked";
 import { db } from "./db";
+import { extractImageIds } from "./image-key";
 import { POST_LIMITS, type PostInput } from "./post-input";
+import { imagePublicBase } from "./storage";
 
 /**
  * 공개 페이지용 읽기 함수. 모두 "use cache"로 캐시되어 빌드 때 정적 HTML에 포함되고,
@@ -170,13 +172,19 @@ export async function upsertPost(input: PostInput): Promise<SavePostResult> {
     publishedAt,
   };
   const connectOrCreate = input.tags.map((name) => ({ where: { name }, create: { name } }));
+  const images = await usedImageIds(input.content, input.coverImage);
 
   try {
     if (input.id) {
-      await db.post.update({ where: { id: input.id }, data: { ...fields, tags: { set: [], connectOrCreate } } });
+      const before = await linkedImageIds(input.id);
+      await db.post.update({
+        where: { id: input.id },
+        data: { ...fields, tags: { set: [], connectOrCreate }, images: { set: images.map((id) => ({ id })) } },
+      });
+      await touchImages(before.filter((id) => !images.includes(id)));
       await pruneOrphanTags();
     } else {
-      await db.post.create({ data: { ...fields, tags: { connectOrCreate } } });
+      await db.post.create({ data: { ...fields, tags: { connectOrCreate }, images: { connect: images.map((id) => ({ id })) } } });
     }
   } catch (e) {
     if (isUniqueViolation(e)) return { ok: false, field: "slug", message: `이미 다른 글이 사용 중인 slug 입니다: ${slug}` };
@@ -189,9 +197,34 @@ export async function upsertPost(input: PostInput): Promise<SavePostResult> {
 export async function removePost(id: string): Promise<string | null> {
   const post = await db.post.findUnique({ where: { id }, select: { slug: true } });
   if (!post) return null;
+  const images = await linkedImageIds(id);
   await db.post.delete({ where: { id } });
+  // 이미지는 바로 지우지 않는다. 연결이 끊긴 시점부터 7일 뒤 정리 작업이 지운다(실수 복구 여지).
+  await touchImages(images);
   await pruneOrphanTags();
   return post.slug;
+}
+
+// ── 업로드 이미지 ↔ 글 연결 (docs/image-upload 2.5, 2.8) ──
+
+/** 본문·커버에 들어 있는 업로드 이미지 중 실제로 있는(READY) 이미지 id */
+async function usedImageIds(content: string, coverImage: string | null) {
+  const base = imagePublicBase();
+  if (!base) return [];
+  const ids = extractImageIds([content, coverImage], base);
+  if (ids.length === 0) return [];
+  const rows = await db.image.findMany({ where: { id: { in: ids }, status: "READY" }, select: { id: true } });
+  return rows.map((r) => r.id);
+}
+
+async function linkedImageIds(postId: string) {
+  const rows = await db.image.findMany({ where: { posts: { some: { id: postId } } }, select: { id: true } });
+  return rows.map((r) => r.id);
+}
+
+/** 연결이 끊긴 이미지의 updatedAt을 갱신해 정리 유예(7일)의 기준점으로 삼는다 */
+async function touchImages(ids: string[]) {
+  if (ids.length > 0) await db.image.updateMany({ where: { id: { in: ids } }, data: { updatedAt: new Date() } });
 }
 
 /** 어떤 글에도 붙어 있지 않은 태그 정리 */
