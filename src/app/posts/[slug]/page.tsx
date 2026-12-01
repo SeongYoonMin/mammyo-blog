@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { CodeCopy } from "@/components/code-copy";
 import { continueReading, enhancePostHtml, readingMinutes } from "@/components/post-html";
 import { PostList, TagLink } from "@/components/post-list";
+import { imageRenderInfo } from "@/lib/image-key";
 import { getPostBySlug, getPublishedPosts, type PostSummary } from "@/lib/posts";
 import { absoluteUrl, formatDate, isSameDay, site } from "@/lib/site";
 
@@ -33,6 +34,7 @@ export async function generateMetadata({ params }: PageProps<"/posts/[slug]">): 
   if (!post) return {};
 
   const url = `/posts/${post.slug}`;
+  const ogImage = coverOgImage(post.coverImage);
   return {
     title: post.title,
     description: post.description,
@@ -47,8 +49,17 @@ export async function generateMetadata({ params }: PageProps<"/posts/[slug]">): 
       modifiedTime: post.updatedAt.toISOString(),
       authors: [site.author],
       tags: post.tags,
+      ...(ogImage && { images: [ogImage] }),
     },
+    ...(ogImage && { twitter: { card: "summary_large_image", images: [ogImage.url] } }),
   };
+}
+
+/** og:image: 업로드 커버면 1440 변형(SNS 미리보기에 충분, 용량 작음)과 크기, 외부 URL이면 주소만 */
+function coverOgImage(coverImage: string | null) {
+  if (!coverImage) return null;
+  const info = imageRenderInfo(coverImage);
+  return info ? info.small : { url: coverImage };
 }
 
 function ChevronLeft() {
